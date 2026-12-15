@@ -1,0 +1,12 @@
+{
+  "name": "hunger-games-arena",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node backend/server.js",
+    "seed": "node backend/database/seed.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

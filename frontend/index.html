@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#11130f">
+    <title>The Arena — Capitol Control Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="The Arena home">
+          <span class="brand-mark">A</span>
+          <span class="brand-copy"><strong>THE ARENA</strong><small>CAPITOL CONTROL ROOM</small></span>
+        </a>
+        <div class="broadcast"><span class="live-dot"></span> LIVE BROADCAST <span class="broadcast-divider">/</span> 74TH GAMES</div>
+        <div class="topbar-right"><span class="sponsor-balance"><span class="coin-icon">C</span><span id="coin-count">2,000</span> COINS</span><span class="avatar">C</span></div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR ARENA, YOUR RULES</p>
+            <h1>Let the games <em>begin.</em></h1>
+            <p class="intro-copy">Every move matters. Every moment is yours to shape.</p>
+          </div>
+          <div class="game-status">
+            <span class="status-label">ARENA STATUS</span>
+            <span class="status-value"><span id="status-dot" class="status-dot"></span><span id="status-text">READY TO BEGIN</span></span>
+          </div>
+        </section>
+
+        <section class="dashboard" aria-label="Arena dashboard">
+          <aside class="left-column">
+            <section class="panel control-panel">
+              <div class="panel-heading">
+                <div><p class="eyebrow">01 / CONTROL ROOM</p><h2>Shape the arena</h2></div>
+                <span class="heading-icon" aria-hidden="true">⌘</span>
+              </div>
+              <p class="panel-description">The Capitol is watching. Make it a show.</p>
+              <div class="disaster-list">
+                <button class="disaster-button fire-button" type="button" data-disaster="fire" disabled>
+                  <span class="disaster-icon fire-icon" aria-hidden="true">✳</span><span class="disaster-copy"><strong>Fireball wave</strong><small>Set the forest ablaze</small></span><span class="button-arrow">↗</span>
+                </button>
+                <button class="disaster-button wasp-button" type="button" data-disaster="wasps" disabled>
+                  <span class="disaster-icon wasp-icon" aria-hidden="true">✣</span><span class="disaster-copy"><strong>Release tracker jackers</strong><small>Send the swarm into the arena</small></span><span class="button-arrow">↗</span>
+                </button>
+                <button class="disaster-button night-button" type="button" data-disaster="night" disabled>
+                  <span class="disaster-icon night-icon" aria-hidden="true">☾</span><span class="disaster-copy"><strong>Toggle night mode</strong><small>Take away their daylight</small></span><span class="button-arrow">↗</span>
+                </button>
+              </div>
+              <div class="control-footnote"><span class="small-lock" aria-hidden="true">◈</span> Arena controls unlock when the simulation starts</div>
+            </section>
+
+            <section class="panel feed-panel">
+              <div class="panel-heading feed-heading">
+                <div><p class="eyebrow">02 / FIELD REPORT</p><h2>From the arena</h2></div>
+                <span class="feed-live"><span class="live-dot"></span> LIVE</span>
+              </div>
+              <div class="event-feed" id="event-feed" aria-live="polite">
+                <div class="empty-feed"><span>◷</span><p>The arena is quiet.<br>For now.</p></div>
+              </div>
+            </section>
+          </aside>
+
+          <section class="panel arena-panel" aria-label="Arena map">
+            <div class="arena-top">
+              <div><p class="eyebrow">THE 74TH HUNGER GAMES</p><h2>The arena</h2></div>
+              <div class="phase-pill" id="phase-pill"><span id="phase-icon">☀</span> <span id="phase-text">DAY</span></div>
+            </div>
+            <div class="map-stage" id="map-stage">
+              <div class="map-loading" id="map-loading"><span class="loading-spinner"></span> Mapping the arena</div>
+              <div class="map-viewport" id="map-viewport"></div>
+              <div class="map-coordinates coordinate-nw">N <span>74° 12′</span></div>
+              <div class="map-coordinates coordinate-se">E <span>19° 08′</span></div>
+              <div class="map-legend"><span><i class="legend-dot"></i> ACTIVE TRIBUTE</span><span><i class="legend-hazard"></i> ACTIVE HAZARD</span></div>
+            </div>
+            <div class="timer-card">
+              <div class="timer-info"><span class="timer-label">TIME REMAINING</span><span class="timer-cycle" id="cycle-caption">10 MIN SIMULATION</span></div>
+              <div class="timer-digits" id="timer" aria-label="10 minutes remaining">10<span>:</span>00</div>
+              <div class="timer-progress"><span id="timer-progress"></span></div>
+              <div class="timer-controls">
+                <button class="primary-button" id="start-button" type="button"><span id="start-icon">▶</span> <span id="start-label">Start simulation</span></button>
+                <button class="icon-button" id="reset-button" type="button" aria-label="Reset simulation" title="Reset simulation">↺</button>
+                <span class="duration-note">10:00 TOTAL DURATION</span>
+              </div>
+            </div>
+            <div class="arena-stats">
+              <div><span class="stat-number" id="alive-count">—</span><span class="stat-label">TRIBUTES ALIVE</span></div>
+              <div><span class="stat-number" id="district-count">—</span><span class="stat-label">DISTRICTS LEFT</span></div>
+              <div><span class="stat-number" id="event-count">00</span><span class="stat-label">ARENA EVENTS</span></div>
+            </div>
+          </section>
+
+          <aside class="right-column">
+            <section class="panel roster-panel">
+              <div class="panel-heading roster-heading">
+                <div><p class="eyebrow">03 / TRIBUTE STATUS</p><h2>In the arena <span id="roster-count" class="count-pill">—</span></h2></div>
+                <span class="roster-symbol">✦</span>
+              </div>
+              <div class="roster-list" id="roster-list"><div class="roster-loading">Gathering tribute files…</div></div>
+              <div class="weapon-note"><span class="weapon-icon">⚔</span><span><strong>Armory intel</strong><small id="weapon-summary">Loading weapon inventory…</small></span></div>
+            </section>
+
+            <section class="sponsor-card">
+              <div class="sponsor-glow"></div>
+              <div class="sponsor-card-content">
+                <p class="eyebrow">CAPITOL CONNECTIONS</p>
+                <span class="sponsor-star">✧</span>
+                <h2>Everyone loves<br>a good <em>comeback.</em></h2>
+                <p>Send a little hope. It makes for wonderful television.</p>
+                <div class="sponsor-stat"><span>SPONSOR GIFTS SENT</span><strong id="gifts-sent">00</strong></div>
+              </div>
+            </section>
+          </aside>
+        </section>
+      </main>
+      <footer class="footer"><span>THE CAPITOL WELCOMES YOU</span><span>ALL ARENA EVENTS ARE FINAL <i>✦</i></span><span>74TH ANNUAL HUNGER GAMES</span></footer>
+    </div>
+
+    <div class="modal-backdrop" id="sponsor-modal" hidden>
+      <section class="sponsor-modal" role="dialog" aria-modal="true" aria-labelledby="sponsor-title">
+        <button class="modal-close" id="modal-close" type="button" aria-label="Close sponsor offer">×</button>
+        <div class="modal-sparkle">✧</div>
+        <p class="eyebrow">A CAPITOL SPONSOR HAS ARRIVED</p>
+        <h2 id="sponsor-title">A little kindness.<br><em>A lot of impact.</em></h2>
+        <p class="offer-description" id="offer-description"></p>
+        <label class="gift-choice-label" for="gift-select">CHOOSE A GIFT</label>
+        <select id="gift-select" class="gift-select" aria-label="Choose a sponsor gift">
+          <option value="supplies">Supplies — 8 popularity</option>
+          <option value="medicine">Medicine — 18 popularity</option>
+          <option value="weapon">Weapon — 30 popularity</option>
+        </select>
+        <div class="offer-price"><span class="coin-icon">C</span><strong id="offer-price"></strong><span>COINS</span></div>
+        <div class="modal-actions"><button class="decline-button" id="decline-offer" type="button">Decline</button><button class="accept-button" id="accept-offer" type="button">Accept gift <span>↗</span></button></div>
+        <p class="modal-footnote">The audience will remember your generosity.</p>
+      </section>
+    </div>
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  </body>
+</html>
