@@ -36,6 +36,15 @@ async function initializeArena() {
       onMapShake: () => arenaMap.shake(),
       onHazard: (asset, x, y, size, className) => arenaMap.addHazard(asset, x, y, size, className),
       onMutt: (zone) => arenaMap.showMutt(zone),
+      onCombat: (ax, ay, dx, dy, critical) => arenaMap.showCombatEffect(ax, ay, dx, dy, critical),
+      onDonation: (tribute, amount) => {
+        // Boost donation multiplier when donations happen
+        simulation.boostDonationMultiplier(0.05);
+        ui.showToast(`District ${tribute.district} donors contributed!`, false);
+      },
+      onForestFireStart: (zones) => arenaMap.onForestFireStart(zones),
+      onForestFireSpread: (zone) => arenaMap.onForestFireSpread(zone),
+      onRain: () => arenaMap.onRain(),
       onReset: () => ui.resetFeed(),
     });
     simulation.emitEvent("24 tributes enter the arena: two from each of the 12 districts.");

@@ -3,144 +3,222 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#11130f">
-    <title>The Arena — Capitol Control Room</title>
+    <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+    <meta name="description" content="Panem Broadcast Authority, Program 74. Live arena broadcast console.">
+    <title>The Arena — Live Broadcast · Program 74</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0d0d'/%3E%3Crect x='1.5' y='1.5' width='29' height='29' fill='none' stroke='%23fff'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='13' fill='%230066ff' text-anchor='middle'%3E74%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fafafa'/%3E%3Crect x='1.5' y='1.5' width='29' height='29' fill='none' stroke='%23111'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='13' fill='%230047ff' text-anchor='middle'%3E74%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: light)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/js/console.js"></script>
     <script type="module" src="/js/app.js"></script>
   </head>
   <body>
-    <div class="app-shell">
+    <div class="console">
+
       <header class="topbar">
-        <a class="brand" href="/" aria-label="The Arena home">
-          <span class="brand-mark">A</span>
-          <span class="brand-copy"><strong>THE ARENA</strong><small>CAPITOL CONTROL ROOM</small></span>
-        </a>
-        <div class="broadcast"><span class="live-dot"></span> LIVE BROADCAST <span class="broadcast-divider">/</span> 74TH GAMES</div>
-        <div class="topbar-right"><span class="sponsor-balance"><span class="coin-icon">C</span><span id="coin-count">2,000</span> COINS</span><span class="avatar">C</span></div>
+        <div class="topbar-left">
+          <span class="authority">PANEM BROADCAST AUTHORITY</span>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="program">PROGRAM 74</span>
+        </div>
+        <div class="topbar-center">
+          <span class="live-badge" aria-live="polite">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="live-text-idle">STANDBY</span>
+            <span class="live-text-live">LIVE</span>
+          </span>
+          <span class="divider" aria-hidden="true"></span>
+          <span id="timecode" class="timecode">00:00:00:00</span>
+        </div>
+        <div class="topbar-right">
+          <span class="credits"><span class="credit-mark" aria-hidden="true">C</span><span id="coin-count">2,000</span></span>
+          <button class="roster-tab" id="roster-tab" type="button" aria-label="Open tribute roster" aria-expanded="false">
+            <span class="tab-icon" aria-hidden="true">☰</span>
+            <span class="tab-label">TRIBUTES</span>
+            <span class="tab-count" id="roster-tab-count">24</span>
+          </button>
+          <span class="operator" title="Operator: Gamemaker, Sector 3">GM</span>
+        </div>
       </header>
 
-      <main>
-        <section class="intro">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR ARENA, YOUR RULES</p>
-            <h1>Let the games <em>begin.</em></h1>
-            <p class="intro-copy">Every move matters. Every moment is yours to shape.</p>
-          </div>
-          <div class="game-status">
-            <span class="status-label">ARENA STATUS</span>
-            <span class="status-value"><span id="status-dot" class="status-dot"></span><span id="status-text">READY TO BEGIN</span></span>
+      <main class="split">
+        <section class="pane pane-map" aria-label="Arena feed">
+          <div class="map-stage" id="map-stage">
+            <span class="reg reg-tl" aria-hidden="true"></span>
+            <span class="reg reg-tr" aria-hidden="true"></span>
+            <span class="reg reg-bl" aria-hidden="true"></span>
+            <span class="reg reg-br" aria-hidden="true"></span>
+            <div class="map-loading" id="map-loading"><span class="loading-spinner" aria-hidden="true"></span> ACQUIRING SIGNAL</div>
+            <div class="map-viewport" id="map-viewport"></div>
+            <div class="map-overlay">
+              <div class="overlay-top">
+                <span class="phase-pill" id="phase-pill"><span id="phase-icon">D</span><span id="phase-text">DAY</span></span>
+                <span class="tally"><span class="tally-dot" aria-hidden="true"></span> FEED 01</span>
+              </div>
+              <div class="overlay-bottom">
+                <div class="clock" id="timer" aria-label="10 minutes remaining">10<span>:</span>00</div>
+                <div class="clock-bar"><span id="timer-progress"></span></div>
+                <span class="clock-caption" id="cycle-caption">DAYLIGHT · 05:00</span>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section class="dashboard" aria-label="Arena dashboard">
-          <aside class="left-column">
-            <section class="panel control-panel">
-              <div class="panel-heading">
-                <div><p class="eyebrow">01 / CONTROL ROOM</p><h2>Shape the arena</h2></div>
-                <span class="heading-icon" aria-hidden="true">⌘</span>
+        <section class="pane pane-timeline" aria-label="Broadcast timeline">
+          <div class="timeline-inner">
+            <header class="directive">
+              <div class="directive-row">
+                <div class="state">
+                  <span class="state-label">GAME STATE</span>
+                  <span class="state-value"><span id="status-dot" class="status-dot" aria-hidden="true"></span><span id="status-text">READY TO BEGIN</span></span>
+                </div>
+                <div class="clock-mini">
+                  <span class="clock-label">PROGRAM CLOCK</span>
+                  <div class="clock-digits" id="timer-mini" aria-label="10 minutes remaining">10<span>:</span>00</div>
+                  <div class="clock-bar-mini"><span id="timer-progress-mini"></span></div>
+                </div>
               </div>
-              <p class="panel-description">The Capitol is watching. Make it a show.</p>
-              <div class="disaster-list">
-                <button class="disaster-button fire-button" type="button" data-disaster="fire" disabled>
-                  <span class="disaster-icon fire-icon" aria-hidden="true">✳</span><span class="disaster-copy"><strong>Fireball wave</strong><small>Set the forest ablaze</small></span><span class="button-arrow">↗</span>
+              <div class="transport">
+                <button class="primary-button" id="start-button" type="button"><span id="start-icon" aria-hidden="true">▶</span> <span id="start-label">START SIMULATION</span></button>
+                <button class="reset-button" id="reset-button" type="button">RESET</button>
+                <span class="duration-note">AIRTIME 10:00</span>
+              </div>
+              <div class="hazards" role="group" aria-label="Arena hazards">
+                <button class="hazard-key" type="button" data-disaster="fire" disabled aria-label="Fireball wave">
+                  <span class="hazard-idx">01</span>
+                  <span class="hazard-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 1 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a5.5 5.5 0 0 1-10 0c0-1.1.3-2.2.8-3.1"/><path d="M7.9 6.9a2.1 2.1 0 0 0-2.2 2.7 2.1 2.1 0 0 0 2.2-2.7"/></svg>
+                  </span>
+                  <span class="hazard-name">FIREBALL WAVE</span>
                 </button>
-                <button class="disaster-button wasp-button" type="button" data-disaster="wasps" disabled>
-                  <span class="disaster-icon wasp-icon" aria-hidden="true">✣</span><span class="disaster-copy"><strong>Release tracker jackers</strong><small>Send the swarm into the arena</small></span><span class="button-arrow">↗</span>
+                <button class="hazard-key" type="button" data-disaster="wasps" disabled aria-label="Release tracker jackers">
+                  <span class="hazard-idx">02</span>
+                  <span class="hazard-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5"/><line x1="2" x2="22" y1="22" y2="22"/><path d="M8 7h.01"/><path d="M16 7h.01"/><path d="M12 14v-2a2 2 0 0 1 2-2h.5"/><path d="M16 16h.5"/><path d="M12 18v-2a2 2 0 0 1 2-2h.5"/><path d="M8 16h.5"/></svg>
+                  </span>
+                  <span class="hazard-name">TRACKER JACKERS</span>
                 </button>
-                <button class="disaster-button night-button" type="button" data-disaster="night" disabled>
-                  <span class="disaster-icon night-icon" aria-hidden="true">☾</span><span class="disaster-copy"><strong>Toggle night mode</strong><small>Take away their daylight</small></span><span class="button-arrow">↗</span>
+                <button class="hazard-key" type="button" data-disaster="night" disabled aria-label="Blackout">
+                  <span class="hazard-idx">03</span>
+                  <span class="hazard-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></svg>
+                  </span>
+                  <span class="hazard-name">BLACKOUT</span>
+                </button>
+                <button class="hazard-key" type="button" data-disaster="forestfire" disabled aria-label="Start forest fire">
+                  <span class="hazard-idx">04</span>
+                  <span class="hazard-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/><path d="M11 18a2 2 0 0 0 0-4 2 2 0 0 0 0 4"/><path d="M7 14a2 2 0 0 0 0-4 2 2 0 0 0 0 4"/></svg>
+                  </span>
+                  <span class="hazard-name">FOREST FIRE</span>
+                </button>
+                <button class="hazard-key hazard-rain" type="button" data-disaster="rain" disabled aria-label="Summon rain to extinguish fire" hidden>
+                  <span class="hazard-idx">05</span>
+                  <span class="hazard-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8"/><path d="M4 14.899A7 7 0 0 0 15.71 8"/><path d="M8 19v-4"/><path d="M16 19v-4"/><path d="M12 22v-4"/><line x1="2" x2="22" y1="22" y2="22"/></svg>
+                  </span>
+                  <span class="hazard-name">SUMMON RAIN</span>
                 </button>
               </div>
-              <div class="control-footnote"><span class="small-lock" aria-hidden="true">◈</span> Arena controls unlock when the simulation starts</div>
-            </section>
+            </header>
 
-            <section class="panel feed-panel">
-              <div class="panel-heading feed-heading">
-                <div><p class="eyebrow">02 / FIELD REPORT</p><h2>From the arena</h2></div>
-                <span class="feed-live"><span class="live-dot"></span> LIVE</span>
+            <div class="feed-wrap">
+              <div class="feed-head">
+                <span class="feed-label">TRANSMISSION LOG</span>
+                <span class="feed-live"><span class="live-dot" aria-hidden="true"></span><span class="feed-idle">ARMED</span><span class="feed-on">LIVE</span></span>
+                <span class="feed-count" id="event-count">00</span>
               </div>
-              <div class="event-feed" id="event-feed" aria-live="polite">
-                <div class="empty-feed"><span>◷</span><p>The arena is quiet.<br>For now.</p></div>
-              </div>
-            </section>
-          </aside>
-
-          <section class="panel arena-panel" aria-label="Arena map">
-            <div class="arena-top">
-              <div><p class="eyebrow">THE 74TH HUNGER GAMES</p><h2>The arena</h2></div>
-              <div class="phase-pill" id="phase-pill"><span id="phase-icon">☀</span> <span id="phase-text">DAY</span></div>
-            </div>
-            <div class="map-stage" id="map-stage">
-              <div class="map-loading" id="map-loading"><span class="loading-spinner"></span> Mapping the arena</div>
-              <div class="map-viewport" id="map-viewport"></div>
-              <div class="map-coordinates coordinate-nw">N <span>74° 12′</span></div>
-              <div class="map-coordinates coordinate-se">E <span>19° 08′</span></div>
-              <div class="map-legend"><span><i class="legend-dot"></i> ACTIVE TRIBUTE</span><span><i class="legend-hazard"></i> ACTIVE HAZARD</span></div>
-            </div>
-            <div class="timer-card">
-              <div class="timer-info"><span class="timer-label">TIME REMAINING</span><span class="timer-cycle" id="cycle-caption">10 MIN SIMULATION</span></div>
-              <div class="timer-digits" id="timer" aria-label="10 minutes remaining">10<span>:</span>00</div>
-              <div class="timer-progress"><span id="timer-progress"></span></div>
-              <div class="timer-controls">
-                <button class="primary-button" id="start-button" type="button"><span id="start-icon">▶</span> <span id="start-label">Start simulation</span></button>
-                <button class="icon-button" id="reset-button" type="button" aria-label="Reset simulation" title="Reset simulation">↺</button>
-                <span class="duration-note">10:00 TOTAL DURATION</span>
+              <div class="event-feed" id="event-feed" aria-live="polite" role="log">
+                <div class="empty-feed"><span class="empty-mark">--:--</span><p>Nothing to report. The arena is holding its breath.</p></div>
               </div>
             </div>
-            <div class="arena-stats">
-              <div><span class="stat-number" id="alive-count">—</span><span class="stat-label">TRIBUTES ALIVE</span></div>
-              <div><span class="stat-number" id="district-count">—</span><span class="stat-label">DISTRICTS LEFT</span></div>
-              <div><span class="stat-number" id="event-count">00</span><span class="stat-label">ARENA EVENTS</span></div>
-            </div>
-          </section>
 
-          <aside class="right-column">
-            <section class="panel roster-panel">
-              <div class="panel-heading roster-heading">
-                <div><p class="eyebrow">03 / TRIBUTE STATUS</p><h2>In the arena <span id="roster-count" class="count-pill">—</span></h2></div>
-                <span class="roster-symbol">✦</span>
+            <footer class="timeline-foot">
+              <div class="sponsor-dock" id="sponsor-modal" hidden>
+                <div class="offer" role="region" aria-labelledby="sponsor-title">
+                  <div class="offer-head">
+                    <span class="offer-badge">SPONSOR LINE · INCOMING</span>
+                    <button class="offer-close" id="modal-close" type="button" aria-label="Close sponsor offer">CLOSE</button>
+                  </div>
+                  <h2 class="offer-title" id="sponsor-title">A LITTLE KINDNESS.<br>A LOT OF IMPACT.</h2>
+                  <p class="offer-description" id="offer-description"></p>
+                  <label class="offer-label" for="gift-select">CHOOSE A GIFT</label>
+                  <select id="gift-select" class="gift-select" aria-label="Choose a sponsor gift">
+                    <option value="supplies">SUPPLIES — 8 POPULARITY</option>
+                    <option value="medicine">MEDICINE — 18 POPULARITY</option>
+                    <option value="weapon">WEAPON — 30 POPULARITY</option>
+                  </select>
+                  <div class="offer-price"><span class="credit-mark" aria-hidden="true">C</span><strong id="offer-price"></strong></div>
+                  <div class="offer-actions">
+                    <button class="decline-button" id="decline-offer" type="button">DECLINE</button>
+                    <button class="accept-button" id="accept-offer" type="button">ACCEPT GIFT</button>
+                  </div>
+                  <p class="offer-note">THE AUDIENCE WILL REMEMBER YOUR GENEROSITY.</p>
+                </div>
               </div>
-              <div class="roster-list" id="roster-list"><div class="roster-loading">Gathering tribute files…</div></div>
-              <div class="weapon-note"><span class="weapon-icon">⚔</span><span><strong>Armory intel</strong><small id="weapon-summary">Loading weapon inventory…</small></span></div>
-            </section>
 
-            <section class="sponsor-card">
-              <div class="sponsor-glow"></div>
-              <div class="sponsor-card-content">
-                <p class="eyebrow">CAPITOL CONNECTIONS</p>
-                <span class="sponsor-star">✧</span>
-                <h2>Everyone loves<br>a good <em>comeback.</em></h2>
-                <p>Send a little hope. It makes for wonderful television.</p>
-                <div class="sponsor-stat"><span>SPONSOR GIFTS SENT</span><strong id="gifts-sent">00</strong></div>
+              <div class="foot-stats">
+                <div class="stat"><span class="stat-value" id="alive-count">—</span><span class="stat-label">TRIBUTES ALIVE</span></div>
+                <div class="stat"><span class="stat-value" id="district-count">—</span><span class="stat-label">DISTRICTS LEFT</span></div>
+                <div class="stat"><span class="stat-value" id="gifts-sent">00</span><span class="stat-label">GIFTS SENT</span></div>
+                <div class="stat"><span class="stat-value" id="roster-count">—</span><span class="stat-label">TOTAL TRIBUTES</span></div>
               </div>
-            </section>
-          </aside>
+
+              <div class="viewer-count">4,207,113,882 VIEWERS</div>
+            </footer>
+          </div>
         </section>
       </main>
-      <footer class="footer"><span>THE CAPITOL WELCOMES YOU</span><span>ALL ARENA EVENTS ARE FINAL <i>✦</i></span><span>74TH ANNUAL HUNGER GAMES</span></footer>
     </div>
 
-    <div class="modal-backdrop" id="sponsor-modal" hidden>
-      <section class="sponsor-modal" role="dialog" aria-modal="true" aria-labelledby="sponsor-title">
-        <button class="modal-close" id="modal-close" type="button" aria-label="Close sponsor offer">×</button>
-        <div class="modal-sparkle">✧</div>
-        <p class="eyebrow">A CAPITOL SPONSOR HAS ARRIVED</p>
-        <h2 id="sponsor-title">A little kindness.<br><em>A lot of impact.</em></h2>
-        <p class="offer-description" id="offer-description"></p>
-        <label class="gift-choice-label" for="gift-select">CHOOSE A GIFT</label>
-        <select id="gift-select" class="gift-select" aria-label="Choose a sponsor gift">
-          <option value="supplies">Supplies — 8 popularity</option>
-          <option value="medicine">Medicine — 18 popularity</option>
-          <option value="weapon">Weapon — 30 popularity</option>
-        </select>
-        <div class="offer-price"><span class="coin-icon">C</span><strong id="offer-price"></strong><span>COINS</span></div>
-        <div class="modal-actions"><button class="decline-button" id="decline-offer" type="button">Decline</button><button class="accept-button" id="accept-offer" type="button">Accept gift <span>↗</span></button></div>
-        <p class="modal-footnote">The audience will remember your generosity.</p>
-      </section>
+    <!-- Hidden elements for JS contracts -->
+    <div id="roster-list" hidden><div class="roster-loading">Gathering tribute files…</div></div>
+    <span id="weapon-summary" hidden>Loading inventory…</span>
+
+    <!-- Roster modal -->
+    <div class="roster-modal" id="roster-modal" hidden role="dialog" aria-labelledby="roster-title" aria-modal="true">
+      <div class="roster-panel">
+        <header class="roster-head">
+          <h2 id="roster-title">TRIBUTE ROSTER</h2>
+          <button class="roster-close" id="roster-close" type="button" aria-label="Close roster">×</button>
+        </header>
+        <div class="roster-filter">
+          <label for="roster-district-filter" class="filter-label">DISTRICT</label>
+          <select id="roster-district-filter" class="filter-select">
+            <option value="all">ALL DISTRICTS</option>
+            <option value="1">1 — LUXURY</option>
+            <option value="2">2 — MASONRY</option>
+            <option value="3">3 — TECHNOLOGY</option>
+            <option value="4">4 — FISHING</option>
+            <option value="5">5 — POWER</option>
+            <option value="6">6 — TRANSPORTATION</option>
+            <option value="7">7 — LUMBER</option>
+            <option value="8">8 — TEXTILES</option>
+            <option value="9">9 — GRAIN</option>
+            <option value="10">10 — LIVESTOCK</option>
+            <option value="11">11 — AGRICULTURE</option>
+            <option value="12">12 — MINING</option>
+          </select>
+          <label for="roster-status-filter" class="filter-label">STATUS</label>
+          <select id="roster-status-filter" class="filter-select">
+            <option value="all">ALL STATUSES</option>
+            <option value="alive">ALIVE</option>
+            <option value="deceased">DECEASED</option>
+          </select>
+        </div>
+        <div class="roster-list" id="roster-modal-list" role="list" aria-label="Tributes">
+          <div class="roster-loading">Loading tribute data…</div>
+        </div>
+        <footer class="roster-foot">
+          <span class="roster-summary" id="roster-summary">24 TRIBUTES · 12 DISTRICTS</span>
+        </footer>
+      </div>
     </div>
+
     <div class="toast-region" id="toast-region" aria-live="polite"></div>
   </body>
 </html>

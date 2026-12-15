@@ -1,4 +1,5 @@
 import { DAY_DURATION, GIFT_OPTIONS, SIMULATION_DURATION, TRIBUTE_COLORS, escapeHtml } from "./config.js";
+import { setRosterData } from "./console.js";
 
 function getElement(selector) {
   const element = document.querySelector(selector);
@@ -82,16 +83,35 @@ export class ArenaUI {
     const time = document.createElement("span");
     time.className = "feed-time";
     time.textContent = timestamp;
+    
+    // Add icon based on event kind
+    const icon = document.createElement("span");
+    icon.className = "feed-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = this.getEventIcon(kind);
+    
     const text = document.createElement("p");
     text.textContent = message;
-    item.append(time, text);
+    item.append(time, icon, text);
     this.eventFeed.prepend(item);
     while (this.eventFeed.children.length > 18) this.eventFeed.lastElementChild.remove();
     this.eventCount.textContent = String(Number(this.eventCount.textContent) + 1).padStart(2, "0");
   }
 
+  getEventIcon(kind) {
+    const icons = {
+      normal: "▸",
+      combat: "⚔",
+      out: "☠",
+      disaster: "⚠",
+      sponsor: "★",
+      donation: "◇",
+    };
+    return icons[kind] || "▸";
+  }
+
   resetFeed() {
-    this.eventFeed.innerHTML = '<div class="empty-feed"><span>◷</span><p>The arena is quiet.<br>For now.</p></div>';
+    this.eventFeed.innerHTML = '<div class="empty-feed"><span class="empty-mark">--:--</span><p>Nothing to report.<br>The arena is holding its breath.</p></div>';
     this.eventCount.textContent = "00";
   }
 
@@ -100,6 +120,7 @@ export class ArenaUI {
     this.aliveCount.textContent = String(activeTributes.length).padStart(2, "0");
     this.districtCount.textContent = String(new Set(activeTributes.map((tribute) => tribute.district)).size).padStart(2, "0");
     this.rosterCount.textContent = String(simulation.tributes.length).padStart(2, "0");
+    setRosterData(simulation.tributes);
     this.coinCount.textContent = formatCoins(simulation.coins);
     this.giftsSent.textContent = String(simulation.giftsSent).padStart(2, "0");
     this.weaponSummary.textContent = `${simulation.weapons.length} weapons · ${simulation.mutts.length} mutt species`;
@@ -133,7 +154,7 @@ export class ArenaUI {
       : simulation.nightOverride;
     this.phasePill.classList.toggle("night", isNight);
     this.mapStage.classList.toggle("is-night", isNight);
-    this.phaseIcon.textContent = isNight ? "☾" : "☀";
+    this.phaseIcon.textContent = isNight ? "N" : "D";
     this.phaseText.textContent = isNight ? "NIGHT" : "DAY";
     this.cycleCaption.textContent = isNight
       ? (simulation.nightOverride === null ? "NIGHTFALL · 05:00" : "CAPITOL-TRIGGERED NIGHT")
@@ -180,14 +201,13 @@ export class ArenaUI {
     this.acceptOffer.disabled = offer.target.isOut
       || offer.target.popularity < gift.threshold
       || coins < gift.price;
-    this.acceptOffer.innerHTML = this.acceptOffer.disabled
-      ? "Gift unavailable"
-      : "Accept gift <span>↗</span>";
+    this.acceptOffer.textContent = this.acceptOffer.disabled ? "Gift unavailable" : "Accept gift";
 
     if (this.currentOffer !== offer) {
       this.sponsorModal.hidden = false;
-      this.acceptOffer.focus();
+      this.acceptOffer.focus({ preventScroll: true });
       this.currentOffer = offer;
+      this.showToast(`${offer.sponsor} is on the line — see the underwriter desk.`);
     }
   }
 

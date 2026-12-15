@@ -8,6 +8,14 @@ const AMBIENT_EVENTS = [
   () => "The Gamemakers shift the wind. Leaves scatter across the arena.",
 ];
 
+const DONATION_EVENTS = [
+  (tribute) => `Viewers from District ${tribute.district} send a small donation to ${tribute.name} ${tribute.lastname}.`,
+  (tribute) => `A mystery sponsor contributes credits for ${tribute.name} ${tribute.lastname}'s survival.`,
+  () => "Capitol viewers rally — a wave of micro-donations floods the sponsor line.",
+  (tribute) => `District ${tribute.district} citizens pool credits for ${tribute.name} ${tribute.lastname}.`,
+  () => "An anonymous benefactor matches the next hour of donations.",
+];
+
 export class ArenaSimulation {
   constructor(data, callbacks = {}) {
     this.tributes = data.tributes.map((tribute) => ({
@@ -35,6 +43,8 @@ export class ArenaSimulation {
       onMapShake: () => {},
       onHazard: () => {},
       onMutt: () => {},
+      onCombat: () => {},  // New callback for combat visual effects
+      onDonation: () => {}, // New callback for donation events
       onReset: () => {},
       ...callbacks,
     };
@@ -54,12 +64,16 @@ export class ArenaSimulation {
     this.muttCooldowns = new Map();
     this.nextAmbientEventAt = 11000;
     this.nextMovementAt = 1600;
+    this.nextMovementStepAt = 0; // New: frequent small movement steps
     this.nextNeedDrainAt = 6000;
     this.nextArenaCheckAt = 2200;
     this.nextSponsorAt = 15000;
     this.nextPopularityAt = 30000;
+    this.nextDonationAt = 8000; // First donation opportunity
     this.dayPopularityAwarded = false;
     this.winnerDistrict = null;
+    this.totalDonationsReceived = 0;
+    this.donationMultiplier = 1.0; // Increases with popularity
     this.resetTributes();
   }
 
@@ -134,11 +148,17 @@ export class ArenaSimulation {
       this.running = true;
       this.nextAmbientEventAt = 11000;
       this.nextMovementAt = 1600;
+      this.nextMovementStepAt = 0;
       this.nextNeedDrainAt = 6000;
       this.nextArenaCheckAt = 2200;
       this.nextSponsorAt = 15000;
       this.nextPopularityAt = 30000;
+      this.nextDonationAt = 8000;
       this.dayPopularityAwarded = false;
+      this.forestFireActive = false;
+      this.forestFireIntensity = 0;
+      this.forestFireZones = [];
+      this.rainAvailable = false;
       this.emitEvent("The gong sounds. The 74th Hunger Games are underway.");
       this.emitEvent("Every tribute starts healthy, unarmed, and with full food and water.");
     } else {
@@ -163,11 +183,19 @@ export class ArenaSimulation {
     this.activeOffer = null;
     this.nextAmbientEventAt = 11000;
     this.nextMovementAt = 1600;
+    this.nextMovementStepAt = 0;
     this.nextNeedDrainAt = 6000;
     this.nextArenaCheckAt = 2200;
     this.nextSponsorAt = 15000;
     this.nextPopularityAt = 30000;
+    this.nextDonationAt = 8000;
     this.dayPopularityAwarded = false;
+    this.forestFireActive = false;
+    this.forestFireIntensity = 0;
+    this.forestFireZones = [];
+    this.rainAvailable = false;
+    this.totalDonationsReceived = 0;
+    this.donationMultiplier = 1.0;
     this.resetTributes();
     this.callbacks.onReset();
     this.notify();
@@ -276,6 +304,10 @@ export class ArenaSimulation {
         const condition = critical ? "Bleeding" : "Hurt";
         attacker.aggression = Math.min(100, attacker.aggression + 4);
         this.addPopularity(attacker, 2);
+        
+        // Trigger combat visual effect on map
+        this.callbacks.onCombat(attacker.x, attacker.y, defender.x, defender.y, critical);
+        
         this.emitEvent(
           `${attacker.name} ${attacker.lastname} hits ${defender.name} ${defender.lastname} with a ${attacker.weapon}${critical ? " — a critical hit!" : "."}`,
           "combat",
@@ -388,7 +420,7 @@ export class ArenaSimulation {
   useDisaster(kind) {
     if (!this.running || this.ended) return;
     const target = this.chooseTribute();
-    if (kind !== "night" && !target) {
+    if (kind !== "night" && kind !== "forestfire" && kind !== "rain" && !target) {
       this.toast("There are no active tributes in the arena.", true);
       return;
     }
@@ -414,6 +446,39 @@ export class ArenaSimulation {
       this.injureTribute(target, 12, "Poisoned");
       this.emitEvent(`${target.name} ${target.lastname} is running from the tracker jackers.`, "disaster");
       this.toast("Tracker jackers released.");
+    } else if (kind === "forestfire") {
+      // Start a forest fire that spreads across forest zones
+      this.forestFireActive = true;
+      this.forestFireIntensity = 1.0;
+      this.forestFireZones = [
+        { x: 320, y: 180, name: "Forest", radius: 80, burning: false },
+        { x: 180, y: 100, name: "Forest2", radius: 60, burning: false },
+        { x: 100, y: 300, name: "Jungle", radius: 90, burning: false },
+        { x: 280, y: 290, name: "Field2 edge", radius: 50, burning: false },
+      ];
+      // Start at a random zone
+      const startZone = this.forestFireZones[Math.floor(Math.random() * this.forestFireZones.length)];
+      startZone.burning = true;
+      startZone.intensity = 1.0;
+      
+      this.callbacks.onForestFireStart(this.forestFireZones);
+      this.emitEvent("The Gamemakers ignite the forest. Flames spread rapidly through the trees.", "disaster");
+      this.toast("FOREST FIRE STARTED — spreads to nearby zones!");
+      
+      // Enable rain button
+      this.rainAvailable = true;
+    } else if (kind === "rain") {
+      // Rain extinguishes forest fire
+      if (this.forestFireActive) {
+        this.forestFireActive = false;
+        this.forestFireIntensity = 0;
+        this.rainAvailable = false;
+        this.callbacks.onRain();
+        this.emitEvent("The Gamemakers summon rain. Torrential downpour extinguishes the forest fire.", "disaster");
+        this.toast("Rain summoned — forest fire extinguished.");
+      } else {
+        this.toast("No active forest fire to extinguish.", true);
+      }
     }
     this.notify();
   }
@@ -523,6 +588,13 @@ export class ArenaSimulation {
       return;
     }
 
+    // Frequent small movement steps for smooth animation (every ~300ms)
+    if (elapsed >= this.nextMovementStepAt) {
+      this.moveTributesStep();
+      this.nextMovementStepAt = elapsed + 300 + Math.random() * 200;
+    }
+
+    // Larger strategic movements (every ~2.6s)
     if (elapsed >= this.nextMovementAt) {
       this.moveTributes();
       this.nextMovementAt = elapsed + 2600;
@@ -564,6 +636,167 @@ export class ArenaSimulation {
       const offerShown = this.showSponsorOffer();
       this.nextSponsorAt = elapsed + (offerShown ? 35000 : 8000);
     }
+    
+    // Forest fire spread and damage
+    if (this.forestFireActive) {
+      this.updateForestFire(elapsed);
+    }
+    
+    // Donation system - viewers donate based on tribute popularity and game state
+    if (elapsed >= this.nextDonationAt && this.running) {
+      this.processDonations(elapsed);
+      // Donations become more frequent as game progresses and popularity grows
+      const baseInterval = 12000;
+      const popularityFactor = this.getActiveTributes().reduce((sum, t) => sum + t.popularity, 0) / Math.max(1, this.getActiveTributes().length);
+      const interval = baseInterval - Math.min(6000, popularityFactor * 50) + Math.random() * 5000;
+      this.nextDonationAt = elapsed + Math.max(5000, interval);
+    }
+    
     this.notify();
+  }
+
+  // Small movement step for smooth animation
+  moveTributesStep() {
+    for (const tribute of this.getActiveTributes()) {
+      // Small random movement (2-5px) for organic feel
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 2 + Math.random() * 3;
+      let x = tribute.x + Math.cos(angle) * distance;
+      let y = tribute.y + Math.sin(angle) * distance;
+      
+      // Keep within arena bounds
+      const dx = x - 200;
+      const dy = y - 200;
+      const fromCenter = Math.hypot(dx, dy);
+      if (fromCenter > 161) {
+        x = 200 + (dx / fromCenter) * 161;
+        y = 200 + (dy / fromCenter) * 161;
+      }
+      
+      // Forest fire avoidance behavior
+      if (this.forestFireActive) {
+        for (const zone of this.forestFireZones) {
+          if (zone.burning) {
+            const fireDx = x - zone.x;
+            const fireDy = y - zone.y;
+            const fireDist = Math.hypot(fireDx, fireDy);
+            if (fireDist < zone.radius + 20) {
+              // Move away from fire
+              const fleeAngle = Math.atan2(fireDy, fireDx);
+              x += Math.cos(fleeAngle) * 4;
+              y += Math.sin(fleeAngle) * 4;
+            }
+          }
+        }
+      }
+      
+      tribute.x = x;
+      tribute.y = y;
+    }
+  }
+
+  updateForestFire(elapsed) {
+    if (!this.forestFireZones || this.forestFireZones.length === 0) return;
+    
+    this.forestFireIntensity = Math.min(3.0, this.forestFireIntensity + 0.001);
+    
+    // Spread fire to nearby zones
+    for (const zone of this.forestFireZones) {
+      if (!zone.burning) {
+        // Check if any burning zone is close enough to ignite this one
+        for (const otherZone of this.forestFireZones) {
+          if (otherZone.burning) {
+            const dist = Math.hypot(zone.x - otherZone.x, zone.y - otherZone.y);
+            const spreadThreshold = (zone.radius + otherZone.radius) * 0.6;
+            if (dist < spreadThreshold && Math.random() < 0.02 * this.forestFireIntensity) {
+              zone.burning = true;
+              zone.intensity = 0.3;
+              this.callbacks.onForestFireSpread(zone);
+              this.emitEvent(`Fire spreads to the ${zone.name}!`, "disaster");
+              break;
+            }
+          }
+        }
+      } else {
+        // Increase intensity of burning zones
+        zone.intensity = Math.min(1.5, zone.intensity + 0.002);
+        
+        // Damage tributes in burning zones
+        for (const tribute of this.getActiveTributes()) {
+          const dist = Math.hypot(tribute.x - zone.x, tribute.y - zone.y);
+          if (dist < zone.radius) {
+            // Heat damage
+            const damage = Math.floor(2 + zone.intensity * 3);
+            tribute.health = Math.max(0, tribute.health - damage);
+            if (tribute.health < 40 && tribute.condition !== "Hurt" && tribute.condition !== "Poisoned" && tribute.condition !== "Bleeding") {
+              tribute.condition = "Hurt";
+            }
+            if (tribute.health === 0) {
+              this.killTribute(tribute, "the forest fire");
+              break;
+            }
+          }
+        }
+      }
+    }
+    
+    // Check if all fire is out (shouldn't happen unless rain)
+    const anyBurning = this.forestFireZones.some(z => z.burning);
+    if (!anyBurning && this.forestFireActive) {
+      this.forestFireActive = false;
+      this.rainAvailable = false;
+      this.callbacks.onRain(); // Reuse rain callback for fire out
+      this.emitEvent("The forest fire burns itself out.", "disaster");
+    }
+  }
+
+  processDonations(elapsed) {
+    const active = this.getActiveTributes();
+    if (!active.length) return;
+    
+    // Calculate donation chance based on total popularity and viewer engagement
+    const totalPopularity = active.reduce((sum, t) => sum + t.popularity, 0);
+    const avgPopularity = totalPopularity / active.length;
+    const donationChance = Math.min(0.7, 0.15 + avgPopularity * 0.005);
+    
+    if (Math.random() > donationChance) return;
+    
+    // Select tribute weighted by popularity
+    const weights = active.map(t => Math.max(1, t.popularity));
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    let rand = Math.random() * totalWeight;
+    let selectedTribute = active[0];
+    
+    for (let i = 0; i < active.length; i++) {
+      rand -= weights[i];
+      if (rand <= 0) {
+        selectedTribute = active[i];
+        break;
+      }
+    }
+    
+    // Calculate donation amount based on popularity and game phase
+    const isNight = this.nightOverride === null ? elapsed >= DAY_DURATION : this.nightOverride;
+    const nightBonus = isNight ? 1.5 : 1.0;
+    const baseAmount = Math.floor(25 + Math.random() * 50 + avgPopularity * 0.8);
+    const amount = Math.floor(baseAmount * nightBonus * this.donationMultiplier);
+    
+    this.coins += amount;
+    this.totalDonationsReceived += amount;
+    
+    // Boost donor tribute's popularity slightly
+    this.addPopularity(selectedTribute, 1);
+    
+    // Emit donation event
+    const event = DONATION_EVENTS[Math.floor(Math.random() * DONATION_EVENTS.length)];
+    this.emitEvent(event(selectedTribute), "donation");
+    this.toast(`+${amount} credits from viewer donations!`, false);
+    this.callbacks.onDonation(selectedTribute, amount);
+    this.notify();
+  }
+  
+  // Increase donation multiplier when major events happen
+  boostDonationMultiplier(amount = 0.1) {
+    this.donationMultiplier = Math.min(3.0, this.donationMultiplier + amount);
   }
 }
