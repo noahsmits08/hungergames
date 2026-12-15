@@ -21,7 +21,7 @@ export const SPONSOR_NAMES = [
 ];
 
 export const MUTT_ZONES = [
-  { key: "trackerjackers", label: "tracker jackers", x: 100, y: 286, radius: 39, asset: "/Assets/Wasps.svg" },
+  { key: "trackerjackers", label: "tracker jackers", x: 100, y: 286, radius: 39, asset: "/assets/Wasps.svg" },
   { key: "wolfmut", label: "wolfmuts", x: 329, y: 282, radius: 37, asset: null },
   { key: "monkeymuts", label: "monkeymuts", x: 207, y: 176, radius: 31, asset: null },
 ];

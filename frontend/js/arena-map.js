@@ -12,7 +12,7 @@ export class ArenaMap {
   }
 
   async load() {
-    const response = await fetch("/Assets/Map.svg");
+    const response = await fetch("/assets/Map.svg");
     if (!response.ok) {
       throw new Error(`Arena map returned HTTP ${response.status}.`);
     }

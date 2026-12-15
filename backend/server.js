@@ -3,8 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { closeDatabase, getArenaData } = require("./database");
 
-const projectRoot = path.join(__dirname, "..");
-const frontendRoot = path.join(projectRoot, "frontend");
+const frontendRoot = path.join(__dirname, "..", "frontend");
 const port = Number(process.env.PORT) || 3000;
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
@@ -31,11 +30,9 @@ function serveStatic(request, response, pathname) {
     return;
   }
 
-  const assetRequest = decodedPath.startsWith("/Assets/");
-  const baseDirectory = assetRequest ? projectRoot : frontendRoot;
   const requestedPath = decodedPath === "/" ? "/index.html" : decodedPath;
-  const filePath = path.resolve(baseDirectory, `.${requestedPath}`);
-  if (!filePath.startsWith(`${baseDirectory}${path.sep}`)) {
+  const filePath = path.resolve(frontendRoot, `.${requestedPath}`);
+  if (!filePath.startsWith(`${frontendRoot}${path.sep}`)) {
     response.writeHead(403);
     response.end("Forbidden");
     return;

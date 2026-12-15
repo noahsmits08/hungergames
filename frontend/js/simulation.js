@@ -254,21 +254,22 @@ export class ArenaSimulation {
     const active = this.getActiveTributes();
     for (let firstIndex = 0; firstIndex < active.length; firstIndex += 1) {
       const first = active[firstIndex];
-      if (!first.weapon) continue;
       for (let secondIndex = firstIndex + 1; secondIndex < active.length; secondIndex += 1) {
         const second = active[secondIndex];
         if (first.district === second.district) continue;
+        const armedTributes = [first, second].filter((tribute) => tribute.weapon);
+        if (!armedTributes.length) continue;
         const ids = [first.id, second.id].sort((a, b) => Number(a) - Number(b));
         const key = `${ids[0]}:${ids[1]}`;
         if ((this.combatCooldowns.get(key) || 0) > now) continue;
         const distance = Math.hypot(first.x - second.x, first.y - second.y);
-        const range = first.weaponType === "range" ? 65 : 28;
+        const range = Math.max(...armedTributes.map((tribute) => tribute.weaponType === "range" ? 65 : 28));
         if (distance > range) continue;
 
         this.combatCooldowns.set(key, now + 8500);
-        const attacker = Math.random() < 0.5 ? first : second;
+        const attacker = armedTributes[Math.floor(Math.random() * armedTributes.length)];
         const defender = attacker === first ? second : first;
-        if (!attacker.weapon || Math.random() > this.attackProbability(attacker)) continue;
+        if (Math.random() > this.attackProbability(attacker)) continue;
 
         const critical = Math.random() * 100 < attacker.critChance;
         const damage = Math.round((18 + Math.random() * 22) * (critical ? 2 : 1));
@@ -403,12 +404,12 @@ export class ArenaSimulation {
       );
       this.toast(this.nightOverride ? "Night mode activated." : "Daylight restored.");
     } else if (kind === "fire") {
-      this.callbacks.onHazard("/Assets/FireBall.svg", target.x, target.y, 56, "fire-hazard");
+      this.callbacks.onHazard("/assets/FireBall.svg", target.x, target.y, 56, "fire-hazard");
       this.emitEvent(`${target.name} ${target.lastname} runs for cover as the fireballs race through the trees.`, "disaster");
       if (Math.random() < 0.2) this.injureTribute(target, 15, "Hurt", null, "the fireball wave");
       this.toast("Fireball wave unleashed.");
     } else if (kind === "wasps") {
-      this.callbacks.onHazard("/Assets/Wasps.svg", target.x, target.y, 60, "wasp-hazard");
+      this.callbacks.onHazard("/assets/Wasps.svg", target.x, target.y, 60, "wasp-hazard");
       target.poisonedUntil = Date.now() + 18000;
       this.injureTribute(target, 12, "Poisoned");
       this.emitEvent(`${target.name} ${target.lastname} is running from the tracker jackers.`, "disaster");
